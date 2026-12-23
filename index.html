@@ -124,6 +124,7 @@ aside .bag{display:none}/* 1열 날짜 표시는 사업부장 지시로 숨김(2
  #mapbox{height:100%}#cmp{position:absolute;height:auto}#mapbox.cmpon{height:100%}
  #detail{padding:16px}
  .maphead{max-width:calc(100% - 20px);padding:8px 10px}.maphead h2{font-size:18px}#mapSub{display:none} .maphead>div{width:100%;box-sizing:border-box}#mapLinks a{flex:1 1 calc(50% - 6px);justify-content:center} #mapLinks{display:flex;flex-wrap:wrap;gap:6px}#mapLinks a{padding:6px 10px;font-size:13px;min-height:0;margin:0} #top nav{scrollbar-width:none}#top nav::-webkit-scrollbar{display:none}
+ #mhToggle{display:inline-block!important;float:right;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-weight:700}.maphead.fold #mapLinks{display:none}
  #mnav{display:flex;flex:none;border-top:2px solid var(--line);background:var(--panel)}
  #mnav button{flex:1;min-height:48px;border:0;border-right:1px solid var(--line);background:transparent;font-weight:700;font-size:15px}
  #mnav button:last-child{border-right:0}#mnav button[aria-current=true]{background:var(--ink);color:var(--panel)}
@@ -158,7 +159,7 @@ aside .bag{display:none}/* 1열 날짜 표시는 사업부장 지시로 숨김(2
 <div class="rz" id="rz1" role="separator" aria-orientation="vertical" aria-label="1열 폭 조절" tabindex="0"></div>
 <section id="mapbox" aria-label="여행 지도">
   <div id="map"></div>
-  <div class="maphead"><div><h2 id="mapTitle">전체 일정</h2><span id="mapSub">아이콘을 누르면 오른쪽에 세부 정보가 나옵니다</span><div class="ml" id="mapLinks" style="border:0;padding:0"></div></div></div>
+  <div class="maphead"><div><h2 id="mapTitle">전체 일정</h2><button id="mhToggle" type="button" aria-expanded="false" style="display:none">펼치기</button><span id="mapSub">아이콘을 누르면 오른쪽에 세부 정보가 나옵니다</span><div class="ml" id="mapLinks" style="border:0;padding:0"></div></div></div>
   <div id="cmp" hidden></div>
 </section>
 <div class="rz" id="rz2" role="separator" aria-orientation="vertical" aria-label="3열 폭 조절" tabindex="0"></div>
@@ -449,6 +450,7 @@ document.querySelector('#top nav').addEventListener('click',e=>{const id=e.targe
 {const ap=document.getElementById('app'),tabs=[...document.querySelectorAll('#mnav button')];
  const mark=()=>{const i=Math.round(ap.scrollLeft/Math.max(1,ap.clientWidth));tabs.forEach((b,k)=>b.setAttribute('aria-current',k===i))};
  ap.addEventListener('scroll',()=>requestAnimationFrame(mark),{passive:true});mark();
+ const mh=document.querySelector('.maphead'),tg=document.getElementById('mhToggle'),fold=f=>{mh.classList.toggle('fold',f);tg.setAttribute('aria-expanded',!f);tg.textContent=f?'펼치기':'접기'};fold(innerWidth<=900);tg.addEventListener('click',()=>fold(!mh.classList.contains('fold')));
  document.getElementById('mnav').addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b)goPane(+b.dataset.pane)})}
 document.getElementById('detail').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s)pick(s.dataset.p)});
 document.getElementById('cmp').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s){pick(s.dataset.p);return}const r=e.target.closest('tr[data-row]');if(r&&!e.target.closest('a,select'))pick(r.dataset.row)});
