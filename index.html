@@ -60,6 +60,7 @@ background:repeating-linear-gradient(115deg,transparent 0 9px,#b07434 9px 11px),
 .rname::before{display:none}
 .far .rname.mu{display:none}.sidolbl{font-size:15px;font-weight:800;color:var(--edge);text-align:center;white-space:nowrap;pointer-events:none}.leaflet-container:not(.far) .sidolbl{display:none}
 #detail{padding:20px 18px 40px}
+.igchip{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)}
 .chip{display:inline-block;font-size:13px;font-weight:800;color:#fff;border-radius:6px;padding:2px 8px}
 .dh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin:8px 0 12px}
 .dh h2{font-size:32px}
@@ -287,7 +288,7 @@ function drawMap(fit){
  const ps=visiblePlaces();
  ps.forEach(p=>{const c=CAT[p.type];let num='';
   if(day>=0){const k=D.days[day].stops.findIndex(s=>s.place===p.id);if(k>=0)num=k+1}
-  const alt=day>=0&&!num&&p.type!=='stay';const rk=p.sun||p.sunset,sun=rk&&!num;const html=`<div class="pin${sel===p.id?' sel':''}${alt?' alt':''}${sun?(p.sunset?' set':' sun'):''}" style="background:${c[1]}">${num?num:sun?SUNICON:`<svg viewBox="0 0 24 24"><path d="${c[2]}"/></svg>`}${rk?`<i>${rk.rank}</i>`:''}</div>`;
+  const ig=p.type==='food'&&/instagram\.com/.test(p.origin?.url||'');const alt=day>=0&&!num&&p.type!=='stay';const rk=p.sun||p.sunset,sun=rk&&!num;const html=`<div class="pin${sel===p.id?' sel':''}${alt?' alt':''}${sun?(p.sunset?' set':' sun'):''}" style="background:${ig?'linear-gradient(45deg,#f09433,#dc2743,#bc1888)':c[1]}">${num?num:sun?SUNICON:ig?`<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff" stroke="none"/></svg>`:`<svg viewBox="0 0 24 24"><path d="${c[2]}"/></svg>`}${rk?`<i>${rk.rank}</i>`:''}</div>`;
   const m=L.marker([p.lat,p.lng],{icon:L.divIcon({html,className:'',iconSize:alt?[24,24]:sun?[40,40]:[34,34],iconAnchor:alt?[12,12]:sun?[20,20]:[17,17]}),zIndexOffset:num?1000:alt?-500:sun?600-rk.rank:0,title:(alt?'대안: ':'')+(p.sun?`유달산 해돋이 ${p.sun.rank}순위 · `:p.sunset?`해넘이 추천 ${p.sunset.rank}순위 · `:'')+p.name,keyboard:true,alt:p.name}).addTo(layer);
   const st=day>=0?D.days[day].stops.find(s=>s.place===p.id):null;
   m.bindTooltip(esc((st?st.time+' ':alt?'대안 ':'')+p.name),{permanent:!!st||p.id===BASE||p.id===sel,direction:'right',offset:[18,0],className:'tag'});
@@ -390,7 +391,7 @@ function side(){
  document.getElementById('days').innerHTML=[{label:'전체 일정',stops:D.days.flatMap(d=>d.stops)},...D.days].map((d,k)=>
   `<button data-d="${k-1}" aria-pressed="${day===k-1}"><span class="t">${esc(d.label)}</span>${bag(dayDate(d))}</button>`).join('');
  document.getElementById('cats').innerHTML=Object.entries(CAT).map(([k,c])=>
-  `<label><input type="checkbox" id="cat-${k}" data-c="${k}" ${show[k]?'checked':''}><span class="dot" style="background:${c[1]}"></span>${c[0]} <small>(${D.places.filter(p=>p.type===k).length})</small></label>`).join('')+`<div class="sub"><span class="chip sunchip">${SUNICON}유달산 해돋이에 가까운 숙소</span> <span class="chip sunchip setchip">${SUNICON}해넘이 추천 명소</span> 숫자는 추천 순위</div>`;
+  `<label><input type="checkbox" id="cat-${k}" data-c="${k}" ${show[k]?'checked':''}><span class="dot" style="background:${c[1]}"></span>${c[0]} <small>(${D.places.filter(p=>p.type===k).length})</small></label>`).join('')+`<div class="sub"><span class="chip sunchip">${SUNICON}유달산 해돋이에 가까운 숙소</span> <span class="chip sunchip setchip">${SUNICON}해넘이 추천 명소</span> 숫자는 추천 순위</div><div class="sub"><span class="chip igchip"><svg width="14" height="14" style="vertical-align:-2px;margin-right:4px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff" stroke="none"/></svg>인스타그램에서 찾은 맛집</span> 지도의 분홍 카메라 아이콘</div>`;
  const stops=day<0?[]:D.days[day].stops;
  document.getElementById('stopsLab').textContent=day<0?'일정 (날짜를 고르세요)':D.days[day].label;
  const dd=day<0?{}:D.days[day];
