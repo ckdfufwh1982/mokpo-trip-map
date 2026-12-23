@@ -113,6 +113,20 @@ body{display:flex;flex-direction:column}
 #cmp tbody tr[data-row]{cursor:pointer}#cmp tbody tr[data-row]:hover{background:rgba(127,127,127,.08)}#cmp tbody tr[aria-current=true]{background:rgba(31,122,140,.14)}
 .stayimg{display:block;width:100%;height:auto;max-height:320px;object-fit:cover;border-radius:10px;margin:0 0 6px}.ml a.ph{background:var(--panel);color:var(--ink)}
 aside .bag{display:none}/* 1열 날짜 표시는 사업부장 지시로 숨김(2026-12-23) */
+#mnav{display:none}
+@media(max-width:900px){
+ html,body{height:100dvh;overflow:hidden}
+ body{display:flex;flex-direction:column}
+ #top{flex:none;padding:6px 10px;gap:6px}#top h1{font-size:20px}#top .sub{display:none}
+ #top nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;max-width:100%;padding-bottom:2px}#top nav>*{flex:none;white-space:nowrap}
+ #app{flex:1;min-height:0;height:auto;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+ #app>aside,#app>#mapbox,#app>#detail{flex:0 0 100%;width:100%;height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden}
+ #mapbox{height:100%}#cmp{position:absolute;height:auto}#mapbox.cmpon{height:100%}
+ #detail{padding:16px}
+ #mnav{display:flex;flex:none;border-top:2px solid var(--line);background:var(--panel)}
+ #mnav button{flex:1;min-height:48px;border:0;border-right:1px solid var(--line);background:transparent;font-weight:700;font-size:15px}
+ #mnav button:last-child{border-right:0}#mnav button[aria-current=true]{background:var(--ink);color:var(--panel)}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -149,6 +163,7 @@ aside .bag{display:none}/* 1열 날짜 표시는 사업부장 지시로 숨김(2
 <div class="rz" id="rz2" role="separator" aria-orientation="vertical" aria-label="3열 폭 조절" tabindex="0"></div>
 <section id="detail" aria-live="polite" aria-label="세부 정보"></section>
 </div>
+<nav id="mnav" aria-label="화면 이동"><button data-pane="0">일정 목록</button><button data-pane="1">지도</button><button data-pane="2">세부 정보</button></nav>
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=8caced1d115ae693d52a52b63ffcd4b8"></script>
 <script>// 지도 페이지가 쓰는 Leaflet 기능만 카카오맵으로 이어 주는 어댑터 (PC 전용 페이지에서만 사용)
 (() => {
@@ -419,16 +434,21 @@ function detail(){
 // 도로가 없는 경계 지도는 깊이 확대하면 빈 화면이라 2단계 덜 확대한다
 const DEEP=window.kakao?.maps?0:2;
 const zoomTo=(at,z)=>map.setView(at,Math.min(17-DEEP,Math.max(z,map.getZoom())));
-function pick(id){sel=id;detail();side();drawMap(false);drawCmp();if(view==='map'&&P[id])zoomTo([P[id].lat,P[id].lng],Math.max(15-DEEP,map.getZoom()+1.5));if(innerWidth<=900)document.getElementById('detail').scrollIntoView({behavior:'smooth'})}
+function goPane(i){if(innerWidth>900)return;const a=document.getElementById('app');a.scrollTo({left:i*a.clientWidth,behavior:'smooth'})}
+function pick(id){sel=id;detail();side();drawMap(false);drawCmp();if(view==='map'&&P[id])zoomTo([P[id].lat,P[id].lng],Math.max(15-DEEP,map.getZoom()+1.5));goPane(2)}
 function render(fit){const d=day<0?null:D.days[day];document.getElementById('mapTitle').textContent=d?d.label:'전체 일정';document.getElementById('mapLinks').innerHTML=d?kakaoRoutes(d).map((u,i,a)=>`<a class="k" href="${esc(u)}" target="_blank" rel="noopener">카카오맵에서 동선 보기${a.length>1?' '+(i+1):''}</a>`).join('')+naverRoutes(d).map((u,i,a)=>`<a class="n" href="${esc(u)}" target="_blank" rel="noopener">네이버 지도에서 동선 보기${a.length>1?' '+(i+1):''}</a>`).join('')+'<span style="font-size:12px;color:#555;width:0;min-width:100%">구글 지도는 한국 안 자동차 길찾기를 지원하지 않아 동선은 카카오맵으로 봅니다</span>':'';side();drawMap(fit);detail()}
-document.querySelector('aside').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){day=+b.dataset.d;sel=null;view='map';drawCmp();save();render(true);return}
+document.querySelector('aside').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){day=+b.dataset.d;sel=null;view='map';drawCmp();save();render(true);goPane(1);return}
  const s=e.target.closest('[data-p]');if(s)pick(s.dataset.p)});
 document.querySelector('#top nav').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!id)return;
  if(id==='planBtn'){tab='plan';view='map'}
  else if(id==='stayBtn'){tab=tab==='stay'&&view==='map'?'plan':'stay';view='map'}
  else{const v={sunBtn:'sun',chkBtn:'chk'}[id]||'cmp';view=view===v?'map':v}
  drawCmp();if(view==='map'){map.invalidateSize();render(true)}
- if(innerWidth<=900)document.querySelector(tab==='stay'&&view==='map'?'aside':'#mapbox').scrollIntoView()});
+ goPane(tab==='stay'&&view==='map'?0:1)});
+{const ap=document.getElementById('app'),tabs=[...document.querySelectorAll('#mnav button')];
+ const mark=()=>{const i=Math.round(ap.scrollLeft/Math.max(1,ap.clientWidth));tabs.forEach((b,k)=>b.setAttribute('aria-current',k===i))};
+ ap.addEventListener('scroll',()=>requestAnimationFrame(mark),{passive:true});mark();
+ document.getElementById('mnav').addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b)goPane(+b.dataset.pane)})}
 document.getElementById('detail').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s)pick(s.dataset.p)});
 document.getElementById('cmp').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s){pick(s.dataset.p);return}const r=e.target.closest('tr[data-row]');if(r&&!e.target.closest('a,select'))pick(r.dataset.row)});
 document.getElementById('detail').addEventListener('error',e=>{if(e.target.classList?.contains('stayimg'))e.target.replaceWith(Object.assign(document.createElement('p'),{className:'sub',textContent:'사진을 불러오지 못했습니다. 아래 링크로 보세요.'}))},true);
