@@ -401,7 +401,6 @@ function detail(){
  ${(p.reviews||[]).length?`<div class="sec"><h3>후기 요지</h3><ul class="rev">${p.reviews.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:''}
  ${p.origin?`<div class="sec"><h3>발굴 출처</h3><p style="margin:0"><a href="${esc(safeUrl(p.origin.url))}" target="_blank" rel="noopener">${esc(p.origin.label)}</a><br><small>장소를 찾은 곳이며, 추천 근거는 아래 지도 평점입니다</small></p></div>`:''}
  ${p.video?`<div class="sec"><h3>영상 소개</h3><p style="margin:0">${esc(p.video.note)} <a href="${esc(safeUrl(p.video.url))}">영상 ${esc(p.video.t||'')} 보기</a></p></div>`:''}
- ${p.explain?`<div class="sec"><h3>중학생 눈높이 해설</h3><p style="margin:0">${esc(p.explain)}</p></div>`:''}
  <div class="sec"><h3>근거 및 원문</h3><div class="scroll"><table class="stack"><thead><tr><th>주장</th><th>근거</th><th>원문·출처</th><th>확인 상태 · 기준일</th></tr></thead><tbody>
  ${claims.map(([a,b,st])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${src}</td><td><span class="st ${esc(st)}">${esc(st)}</span> · ${esc(p.updated)}</td></tr>`).join('')}
  <tr><td>종합 판단</td><td>${esc(p.summary)}</td><td>${src}</td><td><span class="st ${esc(p.status)}">${esc(p.status)}</span> · ${esc(p.updated)}</td></tr></tbody></table></div></div>`;
