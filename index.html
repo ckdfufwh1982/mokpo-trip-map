@@ -86,6 +86,7 @@ ul.n{padding-left:18px;margin:6px 0;font-size:14px}
 #cmp tr[aria-current=true]{background:light-dark(#fde7f2,#3a1428)}
 #cmp select,#cmpBtn,#sunBtn{min-height:44px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;padding:6px 10px}
 #cmpBtn,#sunBtn{width:100%;font-weight:800;cursor:pointer;margin-bottom:6px}#cmpBtn[aria-pressed=true],#sunBtn[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.chk{list-style:none;padding:0;margin:14px 0}.chk li{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}.chk input{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--route);cursor:pointer}.chk label{flex:1;cursor:pointer;font-size:16px}.chk li.done label{text-decoration:line-through;color:var(--soft)}
 .lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.lv div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.lv b{display:block}
 @media(max-width:900px){#cmp{position:static;height:75vh}#mapbox.cmpon{height:auto}#mapbox.cmpon #map,#mapbox.cmpon .maphead{display:none}}
 .pin.sun{background:#e8590c!important;width:40px;height:40px}.pin.sun svg{width:24px;height:24px}.pin{position:relative}
@@ -123,6 +124,7 @@ aside .bag{display:none}/* 1열 날짜 표시는 사업부장 지시로 숨김(2
     <button id="stayBtn" aria-pressed="false">숙소 예약</button>
     <button id="cmpBtn" aria-pressed="false">숙소 비교표 보기</button>
     <button id="sunBtn" aria-pressed="false">해넘이 비교표 보기</button>
+    <button id="chkBtn" aria-pressed="false">출발 전 확인</button>
     <a id="kakaoSat" href="https://ckdfufwh1982.github.io/mokpo-trip-map/" target="_blank" rel="noopener" style="background:#fee500;color:#191919;border:1px solid #e6cf00;border-radius:8px;padding:6px 12px;font-weight:700;text-decoration:none;font-size:14px">카카오 위성지도로 보기</a>
   </nav>
 </header>
@@ -314,7 +316,7 @@ function drawMini(list){
 let tab='plan';
 function menu(){
  document.getElementById('paneStay').hidden=tab!=='stay';document.getElementById('panePlan').hidden=tab!=='plan';
- const on={planBtn:tab==='plan'&&view==='map',stayBtn:tab==='stay'&&view==='map',cmpBtn:view==='cmp',sunBtn:view==='sun'};
+ const on={planBtn:tab==='plan'&&view==='map',stayBtn:tab==='stay'&&view==='map',cmpBtn:view==='cmp',sunBtn:view==='sun',chkBtn:view==='chk'};
  for(const k in on)document.getElementById(k).setAttribute('aria-pressed',on[k]);
 }
 function drawCmp(){
@@ -323,6 +325,7 @@ function drawCmp(){
  
  
  if(view==='sun')return drawSun(el);
+ if(view==='chk')return drawChk(el);
  if(view!=='cmp')return;
  const c=D.compare||{},[, key,dir]=SORT[sortBy];
  const list=D.places.filter(p=>p.type==='stay').sort((a,b)=>{const x=key(a),y=key(b);return x==null?(y==null?0:1):y==null?-1:(x-y)*dir});
@@ -344,6 +347,13 @@ function drawCmp(){
 const AV={가능:'#1f7a8c',마감:'#8a8f93',미확인:'#a8551b'};
 const availOf=p=>{const a=(p.booking||[]).map(b=>b.avail);return a.includes('가능')?'가능':a.length&&a.every(x=>x==='마감')?'마감':'미확인'};
 const avBadge=v=>`<span class="chip" style="background:${AV[v]||AV.미확인};flex:none">${esc(v)}</span>`;
+let chk=new Set();try{chk=new Set(JSON.parse(localStorage.getItem('mokpo-chk')||'[]'))}catch(e){}
+function drawChk(el){
+ const L=(D.notes||{}).checklist||[],y=el.scrollTop;
+ el.innerHTML=`<span class="chip" style="background:var(--route)">출발 전 확인</span><div class="dh"><h2>출발 전 확인 사항</h2></div><p class="sub" id="chkCnt"></p><ul class="chk">${L.map((x,i)=>`<li class="${chk.has(x)?'done':''}"><input type="checkbox" id="chk${i}" data-k="${i}"${chk.has(x)?' checked':''}><label for="chk${i}">${esc(x)}</label></li>`).join('')}</ul>`;
+ chkCount();el.scrollTop=y;
+}
+function chkCount(){const L=(D.notes||{}).checklist||[],c=document.getElementById('chkCnt');if(c)c.textContent='완료 '+L.filter(x=>chk.has(x)).length+' / '+L.length+' · 체크하면 취소선이 그어집니다'}
 function drawSun(el){
  const c=D.sunCompare,R=c.rows,y=el.scrollTop;
  const line=(n,f)=>'<tr><td><b>'+n+'</b></td>'+R.map(r=>'<td>'+f(r)+'</td>').join('')+'</tr>';
@@ -367,8 +377,7 @@ function side(){
  const dd=day<0?{}:D.days[day];
  document.getElementById('stops').innerHTML=(dd.fromBusan?`<div class="stop"><b>출발</b><span>부산<small>첫 장소까지 ${esc(dd.fromBusan)}</small></span></div>`:'')+(dd.fromStay?`<div class="stop"><b>새벽</b><span>숙소 출발<small>${esc(dd.fromStay)}</small></span></div>`:'')+(dd.options||[]).map(o=>`<button class="stop" data-p="${esc(o.place)}" aria-current="${sel===o.place}"><b>대안</b><span>${esc(P[o.place].name)}<small>${esc(o.note)}</small></span></button>`).join('')+stops.map(s=>{const p=P[s.place];return `<button class="stop" data-p="${esc(s.place)}" aria-current="${sel===s.place}"><b>${esc(s.time)}</b><span>${esc(p?p.name:s.place)}<small>${esc(s.do)}</small><small>다음 이동: ${esc(s.next||'미확인')}${s.alt&&P[s.alt]?' · 대안 '+esc(P[s.alt].name):''}</small></span>${p?bag(p.updated):''}</button>`}).join('')+(dd.toBusan?`<div class="stop"><b>귀가</b><span>부산<small>${esc(dd.toBusan)}</small></span></div>`:'');
  const n=D.notes||{};
- document.getElementById('notes').innerHTML=`<div class="lab">가정</div><ul class="n">${(n.assumptions||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  <div class="lab">출발 전 확인</div><ul class="n">${(n.checklist||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${n.cost?`<div class="lab">총비용 추정</div><p class="n" style="margin:0;font-size:14px">${esc(n.cost)}</p>`:''}`;
+ document.getElementById('notes').innerHTML=`<div class="lab">가정</div><ul class="n">${(n.assumptions||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${n.cost?`<div class="lab">총비용 추정</div><p class="n" style="margin:0;font-size:14px">${esc(n.cost)}</p>`:''}`;
 }
 // 공개 페이지는 외부 사진을 띄울 수 없어(보안 규칙) 링크로, 이 PC 전용 지도(SAT)에서는 대표 사진을 바로 보여 준다
 const photoBlock=p=>{const th=p.cmp?.thumb,L=(p.cmp?.photos||[]).map(x=>'<a class="ph" href="'+esc(safeUrl(x.url))+'" target="_blank" rel="noopener">'+esc(x.site)+' 사진 더 보기'+(x.verified?'':' (미확인)')+'</a>').join('');
@@ -415,13 +424,13 @@ document.querySelector('aside').addEventListener('click',e=>{const b=e.target.cl
 document.querySelector('#top nav').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!id)return;
  if(id==='planBtn'){tab='plan';view='map'}
  else if(id==='stayBtn'){tab=tab==='stay'&&view==='map'?'plan':'stay';view='map'}
- else{const v=id==='sunBtn'?'sun':'cmp';view=view===v?'map':v}
+ else{const v={sunBtn:'sun',chkBtn:'chk'}[id]||'cmp';view=view===v?'map':v}
  drawCmp();if(view==='map'){map.invalidateSize();render(true)}
  if(innerWidth<=900)document.querySelector(tab==='stay'&&view==='map'?'aside':'#mapbox').scrollIntoView()});
 document.getElementById('detail').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s)pick(s.dataset.p)});
 document.getElementById('cmp').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s){pick(s.dataset.p);return}const r=e.target.closest('tr[data-row]');if(r&&!e.target.closest('a,select'))pick(r.dataset.row)});
 document.getElementById('detail').addEventListener('error',e=>{if(e.target.classList?.contains('stayimg'))e.target.replaceWith(Object.assign(document.createElement('p'),{className:'sub',textContent:'사진을 불러오지 못했습니다. 아래 링크로 보세요.'}))},true);
-document.getElementById('cmp').addEventListener('change',e=>{if(e.target.id==='cmpSort'){sortBy=e.target.value;drawCmp()}});
+document.getElementById('cmp').addEventListener('change',e=>{if(e.target.dataset.k!=null){const x=D.notes.checklist[+e.target.dataset.k];e.target.checked?chk.add(x):chk.delete(x);e.target.closest('li').classList.toggle('done',e.target.checked);chkCount();try{localStorage.setItem('mokpo-chk',JSON.stringify([...chk]))}catch(err){}return}if(e.target.id==='cmpSort'){sortBy=e.target.value;drawCmp()}});
 document.getElementById('cats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c){show[c]=e.target.checked?1:0;save();side();drawMap(false)}});
 // 열 폭 조절(마우스·터치·키보드)
 const app=document.getElementById('app');
