@@ -249,7 +249,8 @@ const naverRoutes=d=>{const q=d.stops.map(s=>P[s.place]).filter(p=>p&&!p.walkOnl
 const googleRoutes=d=>{const q=d.stops.map(s=>P[s.place]).filter(p=>p&&!p.walkOnly).filter((p,i,a)=>p!==a[i-1]);const out=[];for(let i=0;i<q.length-1;i+=10){const c=q.slice(i,i+11);out.push('https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+gp(c[0])+'&destination='+gp(c.at(-1))+(c.length>2?'&waypoints='+c.slice(1,-1).map(gp).join('|'):''))}return out};
 const latest=a=>a.filter(Boolean).sort().pop();
 const dayDate=day=>latest(day.stops.map(s=>P[s.place]?.updated));
-let day=-1,sel=null,show={food:1,sight:1,event:1,stay:1,yt:1};
+const isIg=p=>p.type==='food'&&/instagram\.com/.test(p.origin?.url||''),catOf=p=>isIg(p)?'ig':p.type;
+let day=-1,sel=null,show={food:1,ig:1,sight:1,event:1,stay:1,yt:1};
 try{const s=JSON.parse(localStorage.getItem('jindo-ui')||'{}');if(s.show)show={...show,...s.show};if(Number.isInteger(s.day)&&s.day<D.days.length)day=s.day}catch(e){}
 const save=()=>{try{localStorage.setItem('jindo-ui',JSON.stringify({show,day}))}catch(e){}};
 const SAT=!!window.kakao?.maps;if(SAT)document.getElementById('kakaoSat')?.remove(); // 위성 지도에서는 밝은 색
@@ -274,7 +275,7 @@ const optIds=d=>(d.options||[]).flatMap(o=>[o.place,...(o.food||[])]);
 const HOME=[35.1798,129.075];
 const roadOf=ids=>ids.flatMap((id,i)=>{if(!i||ids[i-1]===id)return[];const a=ids[i-1],at=x=>x==='busan'?HOME:[P[x].lat,P[x].lng];return (D.legs||{})[a+'>'+id]||[at(a),at(id)]});
 const visiblePlaces=()=>{const ids=day<0?null:new Set([...D.days[day].stops.flatMap(s=>[s.place,s.alt,...(s.alts||[])]).filter(Boolean),...optIds(D.days[day])]);
- return D.places.filter(p=>show[p.type]&&(!ids||ids.has(p.id)||p.type==='stay'||(p.sunset&&day===0)))};
+ return D.places.filter(p=>show[catOf(p)]&&(!ids||ids.has(p.id)||p.type==='stay'||(p.sunset&&day===0)))};
 function order(pid){const out=[];D.days.forEach((d,i)=>d.stops.forEach((s,j)=>{if(s.place===pid)out.push({i,j,s,d})}));return out}
 function drawMap(fit){
  layer.clearLayers();
@@ -390,8 +391,8 @@ function side(){
  document.getElementById('stays').innerHTML=stays.map(p=>`<button class="stop" data-p="${esc(p.id)}" aria-current="${sel===p.id}"><span>${esc(p.name)}<small>${esc(p.area||'')}${p.id===BASE?' · 현재 일정 거점':''}${(p.booking||[]).length?' · 예약 사이트 '+p.booking.length+'곳':''}</small>${sunBadge(p)}</span>${avBadge(availOf(p))}</button>`).join('');
  document.getElementById('days').innerHTML=[{label:'전체 일정',stops:D.days.flatMap(d=>d.stops)},...D.days].map((d,k)=>
   `<button data-d="${k-1}" aria-pressed="${day===k-1}"><span class="t">${esc(d.label)}</span>${bag(dayDate(d))}</button>`).join('');
- document.getElementById('cats').innerHTML=Object.entries(CAT).map(([k,c])=>
-  `<label><input type="checkbox" id="cat-${k}" data-c="${k}" ${show[k]?'checked':''}><span class="dot" style="background:${c[1]}"></span>${c[0]} <small>(${D.places.filter(p=>p.type===k).length})</small></label>`).join('')+`<div class="sub"><span class="chip sunchip">${SUNICON}유달산 해돋이에 가까운 숙소</span> <span class="chip sunchip setchip">${SUNICON}해넘이 추천 명소</span> 숫자는 추천 순위</div><div class="sub"><span class="chip igchip"><svg width="14" height="14" style="vertical-align:-2px;margin-right:4px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff" stroke="none"/></svg>인스타그램에서 찾은 맛집</span> 지도의 분홍 카메라 아이콘</div>`;
+ document.getElementById('cats').innerHTML=Object.entries(CAT).flatMap(e=>e[0]==='food'?[e,['ig',['인스타그램 맛집','linear-gradient(45deg,#f09433,#dc2743,#bc1888)']]]:[e]).map(([k,c])=>
+  `<label><input type="checkbox" id="cat-${k}" data-c="${k}" ${show[k]?'checked':''}><span class="dot" style="background:${c[1]}"></span>${c[0]} <small>(${D.places.filter(p=>catOf(p)===k).length})</small></label>`).join('')+`<div class="sub"><span class="chip sunchip">${SUNICON}유달산 해돋이에 가까운 숙소</span> <span class="chip sunchip setchip">${SUNICON}해넘이 추천 명소</span> 숫자는 추천 순위</div><div class="sub"><span class="chip igchip"><svg width="14" height="14" style="vertical-align:-2px;margin-right:4px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff" stroke="none"/></svg>인스타그램에서 찾은 맛집</span> 지도의 분홍 카메라 아이콘</div>`;
  const stops=day<0?[]:D.days[day].stops;
  document.getElementById('stopsLab').textContent=day<0?'일정 (날짜를 고르세요)':D.days[day].label;
  const dd=day<0?{}:D.days[day];
