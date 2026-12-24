@@ -366,19 +366,20 @@ function drawIg(el){
  el.scrollTop=y;
 }
 const IGSS={likes:['인기(좋아요) 많은 순',p=>p.insta?.likes??null],views:['조회 수 많은 순',p=>(typeof p.insta?.views==='number'?p.insta.views:null)],posts:['게시물 수 많은 순',p=>p.insta?.posts??null],google:['구글 평점 높은 순',p=>rt(p,'구글')],plan:['일정에 넣은 순',null]};
-const isIgs=p=>(p.type==='sight'||p.type==='event')&&(/instagram\.com/.test(p.origin?.url||'')||typeof p.insta?.likes==='number');
+const noIgEv=p=>!/instagram\.com/.test(p.origin?.url||'')&&typeof p.insta?.likes!=='number';
+const isIgs=p=>(p.type==='sight'||p.type==='event')&&(/instagram\.com/.test(p.origin?.url||'')||p.insta);
 function drawIgs(el){
  const list=D.places.filter(isIgs),key=IGSS[igsSort][1];
  const base=list.map((p,i)=>[p,i]).sort((a,b)=>{if(!key)return igRank(a[0].id)-igRank(b[0].id)||a[1]-b[1];const x=key(a[0]),y=key(b[0]);return x==null?(y==null?a[1]-b[1]:1):y==null?-1:(y-x)||a[1]-b[1]}).map(a=>a[0]);
  const y=el.scrollTop,num=v=>typeof v==='number'?Number(v).toLocaleString('ko-KR'):null;
  const rc=(p,n)=>{const r=(p.ratings||[]).find(x=>x.platform===n);return r&&r.score!=null?`<b class="num">${esc(r.score)}</b><small>리뷰 ${esc(Number(r.count||0).toLocaleString('ko-KR'))}건</small>`:'미확인'};
  const nv=list.filter(p=>typeof p.insta?.views==='number').length;
- el.innerHTML=`<span class="chip" style="background:#7b3fe4">인스타 관광지 후보</span><div class="dh"><h2>인스타그램에서 추천된 관광지·행사 후보 ${base.length}곳</h2></div>
+ el.innerHTML=`<span class="chip" style="background:#7b3fe4">인스타 관광지 후보</span><div class="dh"><h2>관광지·행사 후보 ${base.length}곳 (인스타 근거 ${base.filter(p=>!noIgEv(p)).length}곳)</h2></div>
  <p class="verdict">인기는 인스타 공개 게시물의 좋아요 합계, 조회 수는 인스타가 공개 게시물에 표시하지 않아 ${nv?nv+'곳만 확인':'전부 미확인'}입니다. 좋아요 합계는 잡은 게시물 수가 곳마다 달라 곳 사이를 그대로 견줄 수 없고, 평점은 지도 평점(구글·카카오) 기준입니다.</p>
- <p class="sub">이름을 누르면 오른쪽에 세부 정보가 나옵니다. '미확인'은 아직 조사하지 못한 값입니다. 인스타 근거 없이 지도·여행정보로만 고른 관광지는 이 표에 넣지 않았습니다.</p>
+ <p class="sub">이름을 누르면 오른쪽에 세부 정보가 나옵니다. '미확인'은 아직 조사하지 못한 값입니다. '인스타 근거 없음'은 인스타 게시물을 아직 못 찾아 지도·여행정보로만 고른 곳이라 인기·조회를 비교할 수 없습니다.</p>
  <p><label>정렬 <select id="igsSortSel">${Object.entries(IGSS).map(([k,v])=>`<option value="${k}"${k===igsSort?' selected':''}>${v[0]}</option>`).join('')}</select></label></p>
  <div class="scroll"><table class="tbl igs"><thead><tr><th>후보</th><th>인기(좋아요)</th><th>조회 수</th><th>지도 평점</th><th>영업·휴무 (연말연시)</th><th>일정 반영</th></tr></thead><tbody>${base.map((p,n)=>{const w=igWhere(p.id),ins=p.insta||{},lk=num(ins.likes),vw=num(ins.views);
-  return `<tr data-row="${esc(p.id)}" aria-current="${sel===p.id}"><td><button class="nm" data-p="${esc(p.id)}">${n+1}. ${esc(p.name)}</button>${p.type==='event'?'<span class="igst map">행사</span>':''}${p.closed11?'<span class="igst cl">1/1 휴무</span>':''}<small>${esc(p.area||'')}</small></td>
+  return `<tr data-row="${esc(p.id)}" aria-current="${sel===p.id}"><td><button class="nm" data-p="${esc(p.id)}">${n+1}. ${esc(p.name)}</button>${p.type==='event'?'<span class="igst map">행사</span>':''}${noIgEv(p)?'<span class="igst q">인스타 근거 없음</span>':''}${p.closed11?'<span class="igst cl">1/1 휴무</span>':''}<small>${esc(p.area||'')}</small></td>
   <td>${lk?`<b class="num">${esc(lk)}</b><small>게시물 ${esc(ins.posts??'미확인')}건 · 계정 ${esc(ins.accounts??'미확인')}개 · 댓글 ${esc(ins.comments??'미확인')}</small>${ins.date?`<small>게시 ${esc(ins.date)}</small>`:''}${ins.note?`<small>${esc(ins.note)}</small>`:''}`:`미확인<small>${esc(ins.note||'인스타 해시태그에서 발굴, 좋아요 집계 안 함')}</small>`}</td>
   <td class="vw">${vw?`<b class="num">${esc(vw)}</b>`:'미확인<small>인스타가 공개하지 않음</small>'}</td>
   <td>${rc(p,'구글')}${(p.ratings||[]).some(r=>r.platform==='카카오'&&r.score!=null)?rc(p,'카카오'):''}</td>
