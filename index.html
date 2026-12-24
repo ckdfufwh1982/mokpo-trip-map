@@ -108,6 +108,9 @@ body{display:flex;flex-direction:column}
 #top{flex-direction:row-reverse}#top>div{text-align:right}
 #top nav button{width:auto;min-height:44px;margin:0;padding:6px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
 #top nav button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+#top nav #igBtn[aria-pressed=true]{background:#7a0f5c;border-color:#7a0f5c;color:#fff;box-shadow:0 0 0 3px #f9c6e6}
+#cmp .tbl.igt{min-width:1180px}#cmp .tbl.igt th:nth-child(1){width:210px}#cmp .tbl.igt th:nth-child(2){width:110px}#cmp .tbl.igt th:nth-child(3){width:110px}#cmp .tbl.igt th:nth-child(4){width:150px}#cmp .tbl.igt th:nth-child(5){width:220px}#cmp .tbl.igt th:nth-child(6){width:190px}#cmp .tbl.igt th:nth-child(7){width:130px}
+.igst{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;color:#fff}.igst.in{background:#1f7a8c}.igst.alt{background:#a8551b}.igst.map{background:#6b7075}
 #panePlan:not([hidden]){display:flex;flex-direction:column;gap:18px}
 @media(max-width:900px){body{display:block}}
 .ml a.n{background:#03c75a;color:#fff;border-color:#03c75a}
@@ -143,7 +146,7 @@ aside .bag{display:none}/* 1열 날짜 표시는 사업부장 지시로 숨김(2
     <button id="sunBtn" aria-pressed="false">해넘이 비교표 보기</button>
     <button id="chkBtn" aria-pressed="false">출발 전 확인</button>
     <a id="kakaoSat" href="https://ckdfufwh1982.github.io/mokpo-trip-map/" target="_blank" rel="noopener" style="background:#fee500;color:#191919;border:1px solid #e6cf00;border-radius:8px;padding:6px 12px;font-weight:700;text-decoration:none;font-size:14px">카카오 위성지도로 보기</a>
-    <a href="https://www.instagram.com/explore/tags/%EB%AA%A9%ED%8F%AC%EB%A7%9B%EC%A7%91/" target="_blank" rel="noopener" title="인스타그램 #목포맛집 게시물 (인스타 로그인이 필요할 수 있음)" style="background:#d6249f;color:#fff;border:1px solid #b81d88;border-radius:8px;padding:6px 12px;font-weight:700;text-decoration:none;font-size:14px">인스타그램 맛집 찾기</a>
+    <button id="igBtn" aria-pressed="false" title="인스타그램에서 찾은 맛집을 표로 비교" style="background:#d6249f;color:#fff;border-color:#b81d88">인스타 맛집 비교표</button>
     <a href="https://www.instagram.com/explore/tags/%EB%AA%A9%ED%8F%AC%EA%B0%80%EB%B3%BC%EB%A7%8C%ED%95%9C%EA%B3%B3/" target="_blank" rel="noopener" title="인스타그램 #목포가볼만한곳 게시물 (인스타 로그인이 필요할 수 있음)" style="background:#7b3fe4;color:#fff;border:1px solid #6330c2;border-radius:8px;padding:6px 12px;font-weight:700;text-decoration:none;font-size:14px">인스타그램 관광지 찾기</a>
   </nav>
 </header>
@@ -300,7 +303,7 @@ function drawMap(fit){
 const won=n=>n==null?null:Number(n).toLocaleString('ko-KR')+'원';
 const score=p=>{const r=(p.ratings||[]).filter(x=>x.score!=null);const n=r.reduce((a,x)=>a+(x.count||1),0);return n?r.reduce((a,x)=>a+(x.score<=5?x.score*2:x.score)*(x.count||1),0)/n:null};
 const km=p=>{const m=/(\d+)분/.exec(p.cmp?.toNojeok||'');return m?+m[1]:null};
-let view='map',sortBy='price2';
+let view='map',sortBy='price2',igSort='plan';
 const SORT={price2:['2박 가격 낮은 순',p=>p.cmp?.price2?.amount??null,1],price1:['12/31 1박 가격 낮은 순',p=>p.cmp?.price1?.amount??null,1],score:['평점 높은 순',score,-1],near:['노적봉 가까운 순',km,1],sun:['유달산 해돋이 가까운 순',p=>p.sun?.rank??null,1]};
 function priceCell(x){if(!x)return '미확인';const v=won(x.amount);
  return (v?`<b class="num">${v}</b>`:esc(x.avail||'미확인'))+`<small>${v?'1인 '+won(Math.round(x.amount/5))+' · ':''}${esc(x.avail||'미확인')}${x.site?' · '+esc(x.site):''}</small>`+(x.rooms||x.note?`<small>${esc([x.rooms,x.note].filter(Boolean).join(' · '))}</small>`:'')}
@@ -337,8 +340,29 @@ function drawMini(list){
 let tab='plan';
 function menu(){
  document.getElementById('paneStay').hidden=tab!=='stay';document.getElementById('panePlan').hidden=tab!=='plan';
- const on={planBtn:tab==='plan'&&view==='map',stayBtn:tab==='stay'&&view==='map',cmpBtn:view==='cmp',sunBtn:view==='sun',chkBtn:view==='chk'};
+ const on={planBtn:tab==='plan'&&view==='map',stayBtn:tab==='stay'&&view==='map',cmpBtn:view==='cmp',sunBtn:view==='sun',chkBtn:view==='chk',igBtn:view==='ig'};
  for(const k in on)document.getElementById(k).setAttribute('aria-pressed',on[k]);
+}
+const IGS={plan:['일정에 넣은 순',null],google:['구글 평점 높은 순',p=>rt(p,'구글')],kakao:['카카오 평점 높은 순',p=>rt(p,'카카오')],likes:['인스타 좋아요 많은 순',p=>p.insta?.likes??null]};
+const rt=(p,n)=>(p.ratings||[]).find(r=>r.platform===n)?.score??null;
+function igWhere(id){const o=[];D.days.forEach((d,i)=>{const dl=d.label.split(' ')[0];d.stops.forEach(s=>{if(s.place===id)o.push(['in',dl+' '+s.time+' 일정']);else if(s.alt===id)o.push(['alt',dl+' '+s.time+' 대안']);else if((s.alts||[]).includes(id))o.push(['alt',dl+' '+s.time+' 후보']);});if((d.options||[]).some(op=>(op.food||[]).includes(id)))o.push(['alt',dl+' 저녁 대안'])});return o}
+function igRank(id){const w=igWhere(id);return w.some(x=>x[0]==='in')?0:w.length?1:2}
+function drawIg(el){
+ const list=D.places.filter(isIg),key=IGS[igSort][1];
+ const base=list.map((p,i)=>[p,i]).sort((a,b)=>{if(!key)return igRank(a[0].id)-igRank(b[0].id)||a[1]-b[1];const x=key(a[0]),y=key(b[0]);return x==null?(y==null?0:1):y==null?-1:y-x}).map(a=>a[0]);
+ const y=el.scrollTop;
+ const rc=(p,n)=>{const r=(p.ratings||[]).find(x=>x.platform===n);return r&&r.score!=null?`<b class="num">${esc(r.score)}</b><small>리뷰 ${esc(Number(r.count||0).toLocaleString('ko-KR'))}건</small>`:'미확인'};
+ el.innerHTML=`<span class="chip" style="background:linear-gradient(45deg,#f09433,#dc2743,#bc1888)">인스타 맛집 비교</span><div class="dh"><h2>인스타그램에서 찾은 맛집 ${base.length}곳 비교표</h2></div>
+ <p class="verdict">평점은 지도 평점(구글·카카오) 기준이고, 인스타는 장소를 찾은 출처일 뿐 평점 근거가 아닙니다. 연말연시 영업은 대부분 미확인이라 출발 전 전화 확인이 필요합니다.</p>
+ <p class="sub">식당 이름을 누르면 오른쪽에 세부 정보가 나옵니다. '미확인'은 아직 조사하지 못한 값입니다.</p>
+ <p><label>정렬 <select id="igSortSel">${Object.entries(IGS).map(([k,v])=>`<option value="${k}"${k===igSort?' selected':''}>${v[0]}</option>`).join('')}</select></label></p>
+ <div class="scroll"><table class="tbl igt"><thead><tr><th>식당</th><th>구글 평점</th><th>카카오 평점</th><th>인스타 인기</th><th>영업·휴무 (연말연시)</th><th>대표 메뉴</th><th>광고 위험</th></tr></thead><tbody>${base.map((p,n)=>{const w=igWhere(p.id),fm=(p.summary||'').match(/좋아요 ([\d,]+)\(게시물 (\d+)건[·,]\s*계정 (\d+)/),ins=p.insta||(fm?{likes:+fm[1].replace(/,/g,''),posts:fm[2],accounts:fm[3],comments:'미확인'}:null);
+  return `<tr data-row="${esc(p.id)}" aria-current="${sel===p.id}"><td><button class="nm" data-p="${esc(p.id)}">${n+1}. ${esc(p.name)}</button>${w.map(([k,t])=>`<span class="igst ${k}">${esc(t)}</span>`).join('')||'<span class="igst map">지도에만 표시</span>'}<small>${esc(p.area||'')}</small></td>
+  <td>${rc(p,'구글')}</td><td>${rc(p,'카카오')}</td>
+  <td>${ins?`좋아요 <b class="num">${esc(Number(ins.likes).toLocaleString('ko-KR'))}</b><small>게시물 ${esc(ins.posts)}건 · 계정 ${esc(ins.accounts)}개 · 댓글 ${esc(ins.comments)}</small>`:'미확인'}</td>
+  <td>${esc(p.hours||'미확인')}<small>${esc(p.closed||'')}</small><small>${esc(p.holiday||'')}</small></td>
+  <td>${esc(p.menu||'미확인')}</td><td>${esc(p.adRisk||'미확인')}</td></tr>`}).join('')}</tbody></table></div>`;
+ el.scrollTop=y;
 }
 function drawCmp(){
  const el=document.getElementById('cmp');el.hidden=view==='map';document.getElementById('mapbox').classList.toggle('cmpon',view!=='map');
@@ -347,6 +371,7 @@ function drawCmp(){
  
  if(view==='sun')return drawSun(el);
  if(view==='chk')return drawChk(el);
+ if(view==='ig')return drawIg(el);
  if(view!=='cmp')return;
  const c=D.compare||{},[, key,dir]=SORT[sortBy];
  const list=D.places.filter(p=>p.type==='stay').sort((a,b)=>{const x=key(a),y=key(b);return x==null?(y==null?0:1):y==null?-1:(x-y)*dir});
@@ -429,6 +454,7 @@ function detail(){
  ${rows?`<div class="sec" style="margin-top:0"><h3>평점 (리뷰 수)</h3>${rows}</div>`:''}
  <dl>${info.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
  ${(p.reviews||[]).length?`<div class="sec"><h3>후기 요지</h3><ul class="rev">${p.reviews.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:''}
+ ${isIg(p)&&(p.insta||p.verdict||p.slot||p.drive)?`<div class="sec"><h3>인스타그램 · 일정 정보</h3><dl>${[['인스타 인기',p.insta?`좋아요 ${Number(p.insta.likes).toLocaleString('ko-KR')} · 게시물 ${p.insta.posts}건 · 계정 ${p.insta.accounts}개 · 댓글 ${p.insta.comments}`:''],['판정',p.verdict],['일정 자리',p.slot],['이동',p.drive]].filter(x=>x[1]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`:''}
  ${p.origin?`<div class="sec"><h3>발굴 출처</h3><p style="margin:0"><a href="${esc(safeUrl(p.origin.url))}" target="_blank" rel="noopener">${esc(p.origin.label)}</a><br><small>장소를 찾은 곳이며, 추천 근거는 아래 지도 평점입니다</small></p></div>`:''}
  ${p.video?`<div class="sec"><h3>영상 소개</h3><p style="margin:0">${esc(p.video.note)} <a href="${esc(safeUrl(p.video.url))}">영상 ${esc(p.video.t||'')} 보기</a></p></div>`:''}
  <div class="sec"><h3>근거 및 원문</h3><div class="scroll"><table class="stack"><thead><tr><th>주장</th><th>근거</th><th>원문·출처</th><th>확인 상태 · 기준일</th></tr></thead><tbody>
@@ -446,7 +472,7 @@ document.querySelector('aside').addEventListener('click',e=>{const b=e.target.cl
 document.querySelector('#top nav').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!id)return;
  if(id==='planBtn'){tab='plan';view='map'}
  else if(id==='stayBtn'){tab=tab==='stay'&&view==='map'?'plan':'stay';view='map'}
- else{const v={sunBtn:'sun',chkBtn:'chk'}[id]||'cmp';view=view===v?'map':v}
+ else{const v={sunBtn:'sun',chkBtn:'chk',igBtn:'ig'}[id]||'cmp';view=view===v?'map':v}
  drawCmp();if(view==='map'){map.invalidateSize();render(true)}
  goPane(tab==='stay'&&view==='map'?0:1)});
 {const ap=document.getElementById('app'),tabs=[...document.querySelectorAll('#mnav button')];
@@ -457,7 +483,7 @@ document.querySelector('#top nav').addEventListener('click',e=>{const id=e.targe
 document.getElementById('detail').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s)pick(s.dataset.p)});
 document.getElementById('cmp').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s){pick(s.dataset.p);return}const r=e.target.closest('tr[data-row]');if(r&&!e.target.closest('a,select'))pick(r.dataset.row)});
 document.getElementById('detail').addEventListener('error',e=>{if(e.target.classList?.contains('stayimg'))e.target.replaceWith(Object.assign(document.createElement('p'),{className:'sub',textContent:'사진을 불러오지 못했습니다. 아래 링크로 보세요.'}))},true);
-document.getElementById('cmp').addEventListener('change',e=>{if(e.target.dataset.k!=null){const x=D.notes.checklist[+e.target.dataset.k];e.target.checked?chk.add(x):chk.delete(x);e.target.closest('li').classList.toggle('done',e.target.checked);chkCount();try{localStorage.setItem('mokpo-chk',JSON.stringify([...chk]))}catch(err){}return}if(e.target.id==='cmpSort'){sortBy=e.target.value;drawCmp()}});
+document.getElementById('cmp').addEventListener('change',e=>{if(e.target.dataset.k!=null){const x=D.notes.checklist[+e.target.dataset.k];e.target.checked?chk.add(x):chk.delete(x);e.target.closest('li').classList.toggle('done',e.target.checked);chkCount();try{localStorage.setItem('mokpo-chk',JSON.stringify([...chk]))}catch(err){}return}if(e.target.id==='cmpSort'){sortBy=e.target.value;drawCmp()}if(e.target.id==='igSortSel'){igSort=e.target.value;drawCmp()}});
 document.getElementById('cats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c){show[c]=e.target.checked?1:0;save();side();drawMap(false)}});
 // 열 폭 조절(마우스·터치·키보드)
 const app=document.getElementById('app');
