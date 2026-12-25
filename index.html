@@ -187,10 +187,31 @@ aside .bag{display:none}/* 1열 날짜 표시는 사업부장 지시로 숨김(2
       const k = new K.Map(document.getElementById(id), { center: new K.LatLng(34.79, 126.4), level: 9 });
       k.setMapTypeId(K.MapTypeId.HYBRID); // 기본은 위성(지명 표시)
       k.addControl(new K.MapTypeControl(), K.ControlPosition.BOTTOMLEFT);
+      // 내 위치 버튼: 브라우저 위치 권한을 받아 파란 점으로 표시하고 그 자리로 이동
+      const box = document.getElementById(id);
+      if (box && !box.querySelector('.locbtn')) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'locbtn'; b.title = '내 위치'; b.setAttribute('aria-label', '내 위치 보기');
+        b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#1a73e8"/><circle cx="12" cy="12" r="8"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
+        b.style.cssText = 'position:absolute;right:10px;bottom:10px;z-index:30;width:42px;height:42px;border-radius:8px;border:1px solid #bbb;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;padding:0;display:grid;place-items:center';
+        box.appendChild(b);
+        const toast = (t) => { const d = document.createElement('div'); d.textContent = t; d.setAttribute('role', 'status'); d.style.cssText = 'position:absolute;right:60px;bottom:14px;z-index:31;max-width:70%;background:#222;color:#fff;font:14px/1.4 sans-serif;padding:8px 12px;border-radius:8px'; box.appendChild(d); setTimeout(() => d.remove(), 3500); };
+        let me;
+        b.addEventListener('click', () => {
+          if (!navigator.geolocation) return toast('이 브라우저는 위치 기능을 지원하지 않습니다');
+          b.disabled = true;
+          navigator.geolocation.getCurrentPosition((pos) => {
+            b.disabled = false;
+            const p = new K.LatLng(pos.coords.latitude, pos.coords.longitude);
+            if (!me) { const d = document.createElement('div'); d.title = '현재 위치'; d.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 3px rgba(26,115,232,.35),0 1px 4px rgba(0,0,0,.5)'; me = new K.CustomOverlay({ position: p, content: d, zIndex: 9999 }); me.setMap(k); } else me.setPosition(p);
+            k.setCenter(p); if (k.getLevel() > 4) k.setLevel(4);
+          }, (e) => { b.disabled = false; toast(e.code === 1 ? '위치 권한을 허용해 주세요 (주소창의 사이트 설정)' : '현재 위치를 가져오지 못했습니다'); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+        });
+      }
       return {
         k,
         attributionControl: { setPrefix() { return this; }, addAttribution() { return this; } },
         getZoom: () => 19 - k.getLevel(), // 카카오 level은 숫자가 작을수록 확대
+        getBounds() { const g = k.getBounds(); return { contains: ([a, c]) => g.contain(new K.LatLng(a, c)) }; },
         setView([a, b], z) { k.setLevel(Math.max(1, Math.round(19 - z))); k.setCenter(new K.LatLng(a, b)); },
         on(ev, fn) { K.event.addListener(k, ev, (e) => fn(e?.latLng ? { latlng: { lat: e.latLng.getLat(), lng: e.latLng.getLng() } } : {})); },
         invalidateSize() { const c = k.getCenter(); k.relayout(); k.setCenter(c); },
